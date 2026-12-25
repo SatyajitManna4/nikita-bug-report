@@ -210,7 +210,7 @@
                 <tr>
                     <td colspan="2" class="login-redirect">
                         <p>Already have an account?</p>
-                        <a href="<?= base_url('login') ?>">Login now</a>
+                        <a href="<?= base_url('loginForm') ?>">Login now</a>
                     </td>
                  </tr>
             </table>

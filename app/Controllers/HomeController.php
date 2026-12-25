@@ -6,6 +6,9 @@ use App\Controllers\BaseController;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Models\UserModel;
 use App\Models\BugModel;
+use Google\Client as GoogleClient;
+use Google\Service\Oauth2 as GoogleOauth2;
+
 
 class HomeController extends BaseController
 {
@@ -49,6 +52,58 @@ class HomeController extends BaseController
         return redirect()->to(base_url('loginForm'))->with('status',"Registration Successful . please log in ");
     }
 
+    public function googlelogin(){
+        $client=new GoogleClient();
+        $client->setClientId(env('GOOGLE_CLIENT_ID'));
+        $client->setClientSecret(env('GOOGLE_CLIENT_SECRET'));
+       $client->setRedirectUri(env('GOOGLE_REDIRECT_URI'));
+       $client->addScope('email');
+       $client->addScope('profile');
+    return redirect()->to($client->createAuthUrl());
+    // generates Google's official login URL
+    }
+
+    public function googleCallback(){
+         $UserModel=new UserModel();
+    $code = $this->request->getGet('code');
+    if (!$code) {
+        return redirect()->to(base_url('loginForm'))->with('error', 'Google login failed.');
+    }
+    $client = new GoogleClient();
+    $client->setClientId(env('GOOGLE_CLIENT_ID'));
+    $client->setClientSecret(env('GOOGLE_CLIENT_SECRET'));
+    $client->setRedirectUri(env('GOOGLE_REDIRECT_URI'));
+
+    $token = $client->fetchAccessTokenWithAuthCode($code);
+    if (isset($token['error'])) {
+        return redirect()->to(base_url('loginForm'))->with('error', 'Authentication failed.');
+    }
+
+    $client->setAccessToken($token['access_token']);
+    $googleUser = (new GoogleOauth2($client))->userinfo->get();
+    $user = ($UserModel)->where('email', $googleUser->email)->first();
+
+      if (!$user) {
+        session()->set('temp_google_user', [
+            'username' => $googleUser->name,
+            'email'    => $googleUser->email,
+        ]);
+        return redirect()->to(base_url('select-role'));
+    }
+
+
+    session()->set([
+        'user_id'    => $user['user_id'],
+        'username'   => $user['username'],
+        'email'      => $user['email'],
+        'role'       => $user['role'],
+        'isLoggedIn' => true,
+    ]);
+
+    return redirect()->to(base_url(strtolower($user['role']) . 'dashboard'));
+}
+
+
      public function loginForm()
     {
         return view('BugReporter/login');
@@ -86,7 +141,7 @@ class HomeController extends BaseController
         if(session('role')!='REPORTER'){
             return redirect()->to(base_url('loginForm'));
         }
-        $this->response->setHeader('cache-control','no-store','no-cache','must-revalidate','max-age=0');
+        $this->response->setHeader('cache-control','no-store');
         $this->response->setHeader('Pragma', 'no-cache');
         $this->response->setHeader('Expires', 'Sat, 26 Jul 1997 05:00:00 GMT');
 
@@ -158,7 +213,7 @@ class HomeController extends BaseController
             'developer_id'=>session('user_id'),
             ]);
           }
-          return redirect()->to(base_url('developerdashboard'));
+          return redirect()->to(base_url('developerdashboard'));    
     }
 
     public function updateExistingBug($bugs_id){
@@ -233,6 +288,46 @@ class HomeController extends BaseController
         }
           return redirect()->to(base_url('leaddashboard'));
     }
+    public function selectRole()
+{
+    if (!session()->get('temp_google_user')) {
+        return redirect()->to(base_url('loginForm'));
+    }
+    return view('BugReporter/select_role');
+}
+
+public function saveRole()
+{
+    $tempUser = session()->get('temp_google_user');
+    $role     = $this->request->getPost('role');
+
+    if (!$tempUser || !in_array($role, ['REPORTER', 'DEVELOPER', 'LEAD'], true)) {
+        return redirect()->to(base_url('loginForm'));
+    }
+
+    $UserModel = new UserModel();
+  $UserModel->insert([
+    'username' => $tempUser['username'],
+    'email'    => $tempUser['email'],
+    'password' => password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+    'role'     => $role,
+]);
+
+
+    $user = $UserModel->where('email', $tempUser['email'])->first();
+    session()->remove('temp_google_user');
+
+    session()->set([
+        'user_id'    => $user['user_id'],
+        'username'   => $user['username'],
+        'email'      => $user['email'],
+        'role'       => $user['role'],
+        'isLoggedIn' => true,
+    ]);
+
+    return redirect()->to(base_url(strtolower($user['role']) . 'dashboard'));
+}
+
 }
 //  $username = $this->request->getPost('role') is meant to fetch the selected value from that <select> dropdown,
 // session()->set([...]): Saves data on the server and gives the user's browser a tiny cookie (a session ID) to match them to that data on future page loads.

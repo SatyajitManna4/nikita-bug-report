@@ -4,6 +4,8 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->get('/', 'homeController::index');
+
+
 $routes->get('home','homeController::index');
 $routes->get('signUpForm','homeController::signUpForm');
 $routes->post('signUp','homeController::signUp');
@@ -22,6 +24,13 @@ $routes->get('leaddashboard','homeController::leaddashboard');
 $routes->get('closeBug/(:num)','homeController::closeBug/$1');
 $routes->get('reopenReason/(:num)','homeController::reopenReason/$1');
 $routes->post('submitReason/(:num)','homeController::submitReason/$1');
+
+$routes->get('google/login','homeController::googlelogin');
+$routes->get('google/callback','homeController::googlecallback');
+$routes->get('select-role', 'homeController::selectRole');  
+$routes->post('save-role', 'homeController::saveRole');
+
+
 
 
 
