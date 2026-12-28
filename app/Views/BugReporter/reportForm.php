@@ -45,7 +45,7 @@
             margin-bottom: 20px;
         }
 
-        /* Error box styles */
+        
         .error-box {
             background-color: #fdf2f2;
             border: 1px solid #e5a9a9;
@@ -98,7 +98,7 @@
             padding: 10px 9px;
             border: 1px solid #cccccc;
             border-radius: 4px;
-            font-size: 16px; /* Prevents automatic zoom on mobile browsers */
+            font-size: 16px; 
             font-family: Arial, sans-serif;
         }
 
@@ -130,7 +130,6 @@
             background-color: #0052a3;
         }
 
-        /* Mobile Screens */
         @media (max-width: 540px) {
             body {
                 padding: 15px 12px;
@@ -146,7 +145,6 @@
                 margin-bottom: 14px;
             }
 
-            /* Stack labels above inputs and textareas */
             table, tbody, tr, td {
                 display: block;
                 width: 100%;
